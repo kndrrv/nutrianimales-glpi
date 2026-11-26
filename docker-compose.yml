@@ -1,0 +1,46 @@
+services:
+  # base de datos de glpi (glpi no soporta postgresql, por eso va mariadb)
+  glpi-db:
+    image: mariadb:10.11
+    container_name: glpi-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${GLPI_DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${GLPI_DB_NAME}
+      MARIADB_USER: ${GLPI_DB_USER}
+      MARIADB_PASSWORD: ${GLPI_DB_PASSWORD}
+    volumes:
+      - glpi_db_data:/var/lib/mysql
+    healthcheck:
+      # glpi espera hasta que la base este lista
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  glpi:
+    image: glpi/glpi:10.0
+    container_name: glpi
+    restart: unless-stopped
+    depends_on:
+      glpi-db:
+        condition: service_healthy
+    environment:
+      # con estas 5 variables glpi se instala solo
+      GLPI_DB_HOST: glpi-db
+      GLPI_DB_PORT: 3306
+      GLPI_DB_NAME: ${GLPI_DB_NAME}
+      GLPI_DB_USER: ${GLPI_DB_USER}
+      GLPI_DB_PASSWORD: ${GLPI_DB_PASSWORD}
+    ports:
+      # 8080 para no chocar con otros servicios
+      - "8080:80"
+    volumes:
+      - glpi_data:/var/glpi
+      # en glpi 10 el marketplace no viene en el volumen
+      - glpi_marketplace:/var/www/glpi/marketplace
+
+volumes:
+  glpi_db_data:
+  glpi_data:
+  glpi_marketplace:
