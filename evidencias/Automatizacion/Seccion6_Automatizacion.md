@@ -1,23 +1,34 @@
-# Sección 6 · Detección de cambios y gestión automática del incidente
+# Sección 6 · Automatización de integridad
 
-El servidor NutriAnimales calcula el SHA-256 de `sshd_config` y envía a n8n tres datos por cada observación: hash, hora en UTC y nombre del host. La línea base se obtiene de una configuración revisada y se guarda en el flujo antes de activarlo. De esta forma, una primera muestra alterada también se puede detectar. El cron propuesto toma una muestra cada minuto.
+El script Bash calcula el SHA-256 de `sshd_config` y envía la muestra al webhook autenticado de n8n. El flujo compara el valor con la línea base del host `nutrianimales-srv01` y consulta GLPI mediante la cuenta técnica `n8n`. Para los ensayos se utilizó una copia del archivo de la Mac, lo que permitió modificarla y restaurarla sin intervenir el servicio SSH.
 
-El webhook valida la clave del emisor. El flujo comprueba host, antigüedad de la muestra y formato del hash. Si el contenido difiere de la línea base, n8n busca en GLPI un Change para ese host y ese SHA-256. Comprueba aprobación, estado y vigencia. Si falta autorización, abre un incidente con la categoría de seguridad, el hash observado y la hora. Solicita la prioridad Mayor y el SLA crítico de resolución, y vuelve a leer el ticket para verificar ambos. Ante una nueva muestra alterada, recupera el incidente abierto para mantener el mismo número de seguimiento. Una consulta fallida a GLPI interrumpe la ejecución.
+## Desvío sin cambio aprobado y cierre
 
-Cuando el hash vuelve a coincidir, n8n localiza el incidente por host, solicita el cierre y consulta nuevamente el ticket para confirmar el estado Cerrado. El resultado queda disponible para que Persona 4 integre Telegram. Este recorrido aporta la evidencia técnica de los controles A.8.9, A.8.32 y A.5.26.
+El 5 de diciembre de 2026 a las 06:22 UTC, n8n creó el incidente **1** por un hash distinto de la línea base. GLPI registró prioridad `Very high` (5) y el SLA de resolución `1hSLA`, con vencimiento a las 07:22 UTC. Un segundo envío del mismo hash devolvió `abierto_existente`, las señales C1 y C2 y el mismo número de ticket.
 
-**Prueba ejecutada del script.** Se usó una copia temporal de la configuración y un receptor HTTP local. El receptor registró las tres muestras. Un cálculo independiente verificó cada SHA-256. La modificación produjo un valor diferente y la reversión recuperó el inicial. La imagen presenta el registro de esta prueba. [Resultado en PNG](Prueba1_Hash.png) · [Registro en texto](Prueba1_Hash.txt).
+El Change **1** quedó vinculado al incidente. Tras la aprobación de la reversión, se restauró la copia de referencia. A las 07:14:36 UTC, el script envió el hash recuperado y el flujo devolvió `cerrado` para el ticket **1**. El historial de GLPI atribuye el cierre a `n8n` a las 07:14. Con la precisión al minuto del historial, el incidente permaneció abierto aproximadamente **52 minutos** y cerró **8 minutos antes del vencimiento**. El cambio de reversión quedó registrado como `Applied`.
 
-### Capturas pendientes del entorno del grupo
+## Desvío autorizado
 
-Guardar PNG de la interfaz con el mismo criterio que en `evidencias/ITIL`. Conservar fecha, hora, número del ticket y campos relevantes. Indicar UTC o la zona de GLPI al comparar tiempos.
+El Change **2** identificó el SHA-256 de la configuración candidata. Con estado `Accepted`, aprobación `Granted` y ventana de 07:31:12 a 09:30:00 UTC, el flujo aceptó la muestra de las 07:44:24 UTC. Devolvió `autorizado`, C1 y `ticket: null`. Al restaurar la copia a las 07:47:06 UTC, el resultado fue `normal`, sin alertas ni ticket.
 
-| Archivo propuesto | Qué debe verse |
+## Ejecución programada
+
+Cron envió dos muestras al webhook de producción a las **08:08:00 y 08:09:00 UTC**. Las dos devolvieron `normal`, el hash de referencia y `ticket: null`. Esta prueba verificó el envío automático con frecuencia de un minuto. Las señales C1 y C2 descritas en esta sección corresponden a la salida de n8n; las capturas de entrega en Telegram y la prueba de C3 corresponden a la integración de Persona 4.
+
+## Evidencias
+
+| Prueba | Captura |
 |---|---|
-| Prueba2_Cron_Webhook.png | Entrada de cron en el servidor y ejecución de producción de n8n con host, hora y hash de referencia. |
-| Prueba3_Desvio.png | Ejecución con hash distinto, búsqueda sin Change aplicable y salida con C1, C2 e ID. |
-| Prueba4_Incidente_SLA.png | El mismo ID en GLPI, descripción con hash, prioridad Mayor, apertura, SLA 1hSLA y vencimiento. |
-| Prueba5_Change_Aprobado.png | Change correspondiente, aprobador, fecha de aprobación y plan de reversión. Para ensayar la ruta autorizada, mostrar la ejecución con el hash previsto y C1. |
-| Prueba6_Cierre.png | Ejecución con línea base recuperada y el historial del mismo incidente cerrado por el usuario de n8n, con hora. |
-
-Para comprobar la reutilización del ticket, enviar dos muestras consecutivas del archivo modificado. Para demostrar el cierre, restaurar la copia original y repetir el envío. Comparar apertura y cierre con el vencimiento de GLPI. Persona 4 puede reutilizar estas capturas y los ID en la tabla del estudio de caso.
+| Línea base de la Mac | [Prueba1_LineaBase_Mac.png](Prueba1_LineaBase_Mac.png) |
+| Respuesta del webhook con la línea base | [Prueba2_LineaBase_Webhook.png](Prueba2_LineaBase_Webhook.png) |
+| Detección del desvío | [Prueba3_Desvio.png](Prueba3_Desvio.png) |
+| Evidencia complementaria del desvío | [Prueba3.1_Desvio.png](Prueba3.1_Desvio.png) |
+| Incidente 1, hash detectado y vencimiento del SLA 1hSLA | [Prueba4_Incidente_Prioridad.png](Prueba4_Incidente_Prioridad.png) |
+| Aprobación del cambio de reversión, primera captura | [Prueba5.1_Change_Aprobado.png](Prueba5.1_Change_Aprobado.png) |
+| Aprobación del cambio de reversión, segunda captura | [Prueba5.2_Change_Aprobado.png](Prueba5.2_Change_Aprobado.png) |
+| Cambio de reversión aplicado | [Prueba5.3_Change_Aplicado.png](Prueba5.3_Change_Aplicado.png) |
+| Historial del cierre automático | [Prueba6_Cierre.png](Prueba6_Cierre.png) |
+| Aprobación del Change 2 | [Prueba7_Change2_Aprobado.png](Prueba7_Change2_Aprobado.png) |
+| Respuesta del flujo ante el cambio autorizado | [Prueba8_Cambio_Autorizado.png](Prueba8_Cambio_Autorizado.png) |
+| Dos ejecuciones consecutivas de cron en producción | [Prueba9_Cron_Produccion.png](Prueba9_Cron_Produccion.png) |

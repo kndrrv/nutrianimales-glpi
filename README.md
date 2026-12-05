@@ -102,49 +102,31 @@ Esto respalda el control A.5.9 (Inventario de activos) de ISO/IEC 27001.
 - El archivo `.env` está en `.gitignore` y nunca se sube al repositorio.
 - `.env.example` contiene solo valores de ejemplo.
 
-## Persona 3 · Automatización de integridad
+## Automatización de integridad
 
-La rama parte de `persona2-itil`. El monitor se ejecuta en el host que posee el archivo. n8n y GLPI se comunican por la red Docker del Proyecto I. Los SLA, reglas, aprobaciones y usuarios de Persona 2 viven en la base de GLPI. Para el ensayo, usar la instancia del equipo o restaurar sus datos.
+El script `script/hash_sshd.sh` calcula el SHA-256 de `sshd_config` y envía el hash, el host y la hora UTC al webhook de n8n. El flujo exportado se encuentra en `n8n_workflow.json`.
 
-### Preparación
+### Configuración
 
-1. Con la configuración del servidor revisada, ejecutar `sha256sum /etc/ssh/sshd_config` (en macOS, `shasum -a 256 /etc/ssh/sshd_config`). Registrar el hash y la hora. Conservar una copia protegida para la reversión.
-2. En GLPI, abrir la categoría **Seguridad > Cambio de configuracion no autorizada** y el SLA de resolución **1hSLA**. Anotar sus ID desde las URL. Verificar el calendario 24/7. El usuario técnico debe poder consultar cambios y leer, crear, asignar prioridad Mayor y cerrar incidentes en la misma entidad. Revisar la regla de Persona 2 si recalcula la prioridad.
-3. En n8n, importar `n8n_workflow.json`. En **Comparar hash**, completar `baseline`, `categoria` y `sla`. El host esperado es `nutrianimales-srv01`. Ajustar la zona en **Comprobar autorización** si el usuario técnico de GLPI usa otra zona.
-4. En **Recibir hash**, asignar una credencial Header Auth con nombre de cabecera `X-Monitor-Key`. En **Abrir sesión**, asignar la credencial Custom Auth que se muestra debajo. En los otros nodos HTTP, seleccionar una misma credencial Header Auth con cabecera `App-Token` y el valor de Persona 1. El flujo añade el Session-Token y libera la sesión al completar la ruta. Evitar mostrar las salidas del nodo de sesión en las capturas.
+1. En GLPI, configurar el calendario 24/7, el SLA de resolución `1hSLA` y la categoría `Seguridad > Cambio de configuracion no autorizada`. La regla de tickets asigna el SLA, urgencia `Very high` e impacto `High`. El flujo verifica la prioridad `Very high` (5) del incidente y su fecha de vencimiento.
+2. Importar el JSON en n8n. En `Comparar hash`, revisar la línea base, el host y los ID de la instancia. En el laboratorio se usaron `nutrianimales-srv01`, categoría `2` y SLA `1`. En `Comprobar autorización`, la zona debe corresponder a las fechas que devuelve GLPI. En la prueba se usó UTC.
+3. En `Recibir hash`, configurar Header Auth con la cabecera `X-Monitor-Key`. En `Abrir sesión`, configurar Custom Auth con las cabeceras `App-Token` y `Authorization`; esta última lleva `user_token` seguido de un espacio y el token del usuario técnico. En los demás nodos HTTP de GLPI, seleccionar la credencial Header Auth de `App-Token`. El flujo incorpora el `Session-Token`.
+4. Conectar n8n a `nutrianimales-net` para acceder a `http://glpi/apirest.php`. Publicar el flujo. En la Mac del laboratorio, la instancia dedicada de n8n se expuso en el puerto `5679` y recibió los envíos en `http://localhost:5679/webhook/nutrianimales/hash-sshd`.
 
-```json
-{"headers":{"App-Token":"<GLPI_APP_TOKEN>","Authorization":"user_token <GLPI_USER_TOKEN>"}}
-```
+### Ejecución con cron en macOS
 
-5. Activar o publicar el flujo. En el host, crear un archivo privado `$HOME/.nutrianimales-monitor.env` con permisos 600. Asignar la URL de producción y la misma clave de **Recibir hash**. Usar HTTPS cuando el tráfico salga del host.
+Instalar una copia de `script/hash_sshd.sh` en `$HOME/.nutrianimales-glpi/hash_sshd.sh` con permisos `700`. En la misma carpeta, crear `monitor.env` con permisos `600` y exportar `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_KEY`, `MONITOR_HOST` y `SSHD_CONFIG`. En producción se monitoreó `/etc/ssh/sshd_config`; los ensayos de modificación y reversión se realizaron sobre una copia de laboratorio.
 
-```bash
-export N8N_WEBHOOK_URL='http://127.0.0.1:5678/webhook/nutrianimales/hash-sshd'
-export N8N_WEBHOOK_KEY='<clave del monitor>'
-export MONITOR_HOST='nutrianimales-srv01'
-export SSHD_CONFIG='/etc/ssh/sshd_config'
-```
-
-### Ejecución y cron
-
-Desde la raíz del repositorio, cargar el entorno y comprobar que el primer envío devuelve `estado: normal`.
-
-```bash
-source "$HOME/.nutrianimales-monitor.env"
-bash script/hash_sshd.sh
-```
-
-En Linux, ejecutar `crontab -e` con el usuario que puede leer el archivo. Sustituir la ruta absoluta en esta entrada. Se usa un solo emisor por host y un bloqueo para que los envíos programados se procesen en orden. Pausar cron durante el ensayo manual y revisar cualquier error antes de repetir un envío.
+Entrada verificada con `crontab -l`:
 
 ```cron
-* * * * * /usr/bin/flock -n "$HOME/.nutrianimales-hash.lock" /bin/bash -c 'source "$HOME/.nutrianimales-monitor.env" && /bin/bash /ruta/nutrianimales-glpi/script/hash_sshd.sh' >> "$HOME/nutrianimales-hash.log" 2>&1
+* * * * * /bin/bash -c 'source "$HOME/.nutrianimales-glpi/monitor.env" && exec "$HOME/.nutrianimales-glpi/hash_sshd.sh"' >> "$HOME/.nutrianimales-glpi/cron.log" 2>&1
 ```
 
-### Cambios aprobados e integración con Persona 4
+### Integración con las alertas
 
-Para autorizar una versión distinta de la línea base, el nombre del Change debe ser `Integridad sshd_config - nutrianimales-srv01 - SHA256 <hash previsto>`. La aprobación global debe estar concedida y su estado debe ser Accepted o Planned. Se usa la fecha de apertura y la fecha objetivo de resolución del Change como límites de vigencia. Acordar estos campos con Persona 2 antes de probar. Un Change de reversión se registra y vincula al incidente para la trazabilidad. Al recuperarse la línea base, el monitor cierra el incidente abierto del host.
+Para autorizar un hash distinto se registra un Change con el título `Integridad sshd_config - nutrianimales-srv01 - SHA256 <hash previsto>`, estado `Accepted`, aprobación `Granted` y una ventana vigente entre la apertura y la fecha objetivo de resolución. Un desvío autorizado genera C1. Un desvío sin aprobación genera C1 y C2 y se asocia al incidente de GLPI. Al restaurarse la línea base, n8n cierra el incidente abierto del host.
 
-**Resultado para alertas** entrega a Persona 4 `estado`, `alertas`, `host`, `timestamp`, `hash_sshd` y `ticket`. Un desvío autorizado produce C1. Uno sin aprobación produce C1 y C2 con el ID del incidente. En muestras siguientes, `abierto_existente` conserva el ID. Persona 4 puede deduplicar las notificaciones por host, hash y ticket. C3 requiere su temporizador independiente. El nodo de respuesta debe seguir devolviendo el resultado del monitor después de integrar Telegram.
+El nodo `Resultado para alertas` entrega `estado`, `alertas`, `host`, `timestamp`, `hash_sshd` y `ticket` para la integración con Telegram de Persona 4. C3 corresponde al seguimiento de incidentes críticos abiertos durante más de una hora.
 
-[Pruebas, capturas y aporte a la sección 6](evidencias/Automatizacion/Seccion6_Automatizacion.md)
+[Sección 6. Automatización y evidencias](evidencias/Automatizacion/Seccion6_Automatizacion.md)
