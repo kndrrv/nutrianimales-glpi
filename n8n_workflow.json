@@ -1,0 +1,1056 @@
+{
+  "name": "NutriAnimales - Integridad de sshd_config",
+  "nodes": [
+    {
+      "name": "Recibir hash",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nutrianimales/hash-sshd",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "40cd47f1-112a-457f-828d-c08ab288dd1e",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Comparar hash",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Completar con los valores verificados en el servidor y en GLPI.\nconst baseline = 'REEMPLAZAR_SHA256';\nconst categoria = 0;\nconst sla = 0;\nconst host = 'nutrianimales-srv01';\nconst api = 'http://glpi/apirest.php';\nconst {hash_sshd, timestamp, host: origen} = $input.first().json.body;\nconst valido = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);\nif (!valido(baseline) || categoria < 1 || sla < 1) throw Error('Configure línea base, categoría y SLA');\nif (!valido(hash_sshd) || origen !== host || !Number.isFinite(Date.parse(timestamp)) ||\n    Math.abs(Date.now() - Date.parse(timestamp)) > 120000) throw Error('Muestra inválida o fuera de tiempo');\nconst titulo = 'Integridad sshd_config - ' + host;\nconst cambio = titulo + ' - SHA256 ' + hash_sshd;\nreturn [{json:{api, categoria, sla, host, titulo, cambio, hash_sshd, timestamp, distinto:hash_sshd !== baseline}}];"
+      },
+      "id": "6d44e0fd-62fb-43b8-b704-e8aa7c86af99",
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "name": "Abrir sesión",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Comparar hash').first().json.api + '/initSession' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "718fc4bc-d04e-4fe5-abcf-7a972335b059",
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "name": "Buscar incidentes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Comparar hash').first().json.api + '/search/Ticket?criteria[0][field]=1&criteria[0][searchtype]=contains&criteria[0][value]=' + encodeURIComponent($('Comparar hash').first().json.titulo) + '&forcedisplay[0]=1&forcedisplay[1]=2&forcedisplay[2]=12&range=0-99&sort=2&order=DESC' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "0f102919-22c4-420a-b8ea-c251947d1031",
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "name": "Identificar incidente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $('Comparar hash').first().json;\nconst r = $input.first().json.body;\nif (r.totalcount == null || !Number.isInteger(Number(r.totalcount)) || Number(r.totalcount) > 100) throw Error('Revise el alcance de la búsqueda de incidentes');\nconst abiertos = (r.data || []).filter(t => t[1] === c.titulo && Number(t[12]) !== 6);\nif (abiertos.length > 1) throw Error('Hay varios incidentes abiertos para el mismo host');\nreturn [{json:{...c, ticket:Number(abiertos[0]?.[2]) || null}}];"
+      },
+      "id": "423f1142-fd31-40f1-a86a-6f2981f6c0be",
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "name": "¿Hash distinto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bef24008-c783-42fc-8d5e-a6ea03966edd",
+              "leftValue": "={{ $json.distinto }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4c2cfbb4-6297-48eb-b204-55a07bab0098",
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "name": "Buscar cambios",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Comparar hash').first().json.api + '/search/Change?criteria[0][field]=1&criteria[0][searchtype]=contains&criteria[0][value]=' + encodeURIComponent($('Comparar hash').first().json.cambio) + '&forcedisplay[0]=1&forcedisplay[1]=2&forcedisplay[2]=12&range=0-99&sort=2&order=DESC' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "e3fe830e-b2ec-47a6-a2cd-e918d3c5c60a",
+      "position": [
+        1320,
+        -220
+      ]
+    },
+    {
+      "name": "Seleccionar cambio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $('Identificar incidente').first().json;\nconst r = $input.first().json.body;\nif (r.totalcount == null || !Number.isInteger(Number(r.totalcount)) || Number(r.totalcount) > 100) throw Error('Búsqueda de cambios incompleta');\nconst cambios = (r.data || []).filter(t => t[1] === c.cambio && [3,7].includes(Number(t[12])));\nif (cambios.length > 1) throw Error('Existen varios cambios vigentes para la misma configuración');\nreturn [{json:{...c, change:Number(cambios[0]?.[2]) || null}}];"
+      },
+      "id": "1d6c42a4-db34-4ef0-bdc3-5d2bee2d0fd9",
+      "position": [
+        1540,
+        -220
+      ]
+    },
+    {
+      "name": "¿Hay candidato?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f20d7f65-8ba2-48ee-b1c5-948ac6968515",
+              "leftValue": "={{ Boolean($json.change) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7fd21043-e180-4edc-aed2-af99d4322a03",
+      "position": [
+        1760,
+        -220
+      ]
+    },
+    {
+      "name": "Leer aprobación",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Comparar hash').first().json.api + '/Change/' + $json.change }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "5a2d71cb-5e89-4a89-88eb-72871d096774",
+      "position": [
+        1980,
+        -480
+      ]
+    },
+    {
+      "name": "Comprobar autorización",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $('Seleccionar cambio').first().json;\nconst t = $input.first().json.body;\n// Las fechas que devuelve la API GLPI se interpretan en la zona del usuario técnico.\nconst zona = 'America/Costa_Rica';\nconst partes = new Intl.DateTimeFormat('sv-SE',{timeZone:zona,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(c.timestamp));\nconst autorizado = t.name === c.cambio && [3,7].includes(Number(t.status)) && Number(t.global_validation) === 3 &&\n    Boolean(t.date && t.time_to_resolve && t.date <= partes && partes <= t.time_to_resolve);\nreturn [{json:{...c, autorizado}}];"
+      },
+      "id": "c25e31b9-205d-4d53-96df-5eefb558a42d",
+      "position": [
+        2200,
+        -480
+      ]
+    },
+    {
+      "name": "¿Cambio aprobado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "93b4f12b-b789-4226-b81a-5763801cc262",
+              "leftValue": "={{ $json.autorizado }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5696b4af-9ea6-47cc-ab72-e99c7de24738",
+      "position": [
+        2420,
+        -480
+      ]
+    },
+    {
+      "name": "¿Incidente existente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ef477446-82b7-4bf7-951e-5155446fd076",
+              "leftValue": "={{ Boolean($json.ticket) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5eae7248-e028-4e31-9879-9912763e85f0",
+      "position": [
+        2660,
+        -140
+      ]
+    },
+    {
+      "name": "Crear incidente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Comparar hash').first().json.api + '/Ticket' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {input:{name:$('Comparar hash').first().json.titulo,content:'Archivo: /etc/ssh/sshd_config | SHA-256: '+$('Comparar hash').first().json.hash_sshd+' | UTC: '+$('Comparar hash').first().json.timestamp,type:1,urgency:5,impact:5,priority:6,itilcategories_id:$('Comparar hash').first().json.categoria,slas_id_ttr:$('Comparar hash').first().json.sla}} }}"
+      },
+      "id": "8b15315b-d212-4012-a562-3cbc200c72fd",
+      "position": [
+        2880,
+        -40
+      ]
+    },
+    {
+      "name": "Verificar ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Comparar hash').first().json.api + '/Ticket/' + Number($json.body.id) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "8359e9bf-495f-47dd-9721-86144775161d",
+      "position": [
+        3100,
+        -40
+      ]
+    },
+    {
+      "name": "Validar SLA y prioridad",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const t = $input.first().json.body;\nconst c = $('Comparar hash').first().json;\nif (!t.id || t.name !== c.titulo || Number(t.slas_id_ttr) !== c.sla || Number(t.priority) !== 6 || !t.time_to_resolve)\n    throw Error('Revise el SLA y la prioridad crítica del ticket ' + t.id);\nreturn [{json:{ticket:Number(t.id)}}];"
+      },
+      "id": "955e3a29-d6c9-4778-8221-3b316ca2215d",
+      "position": [
+        3320,
+        -40
+      ]
+    },
+    {
+      "name": "Revisar incidente existente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Comparar hash').first().json.api + '/Ticket/' + $json.ticket }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "1c37026c-8ab8-4ad4-9d56-2743c7790f32",
+      "position": [
+        2890,
+        -310
+      ]
+    },
+    {
+      "name": "Validar incidente existente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const t = $input.first().json.body;\nconst c = $('Comparar hash').first().json;\nif (!t.id || t.name !== c.titulo || Number(t.slas_id_ttr) !== c.sla || Number(t.priority) !== 6 || !t.time_to_resolve)\n    throw Error('Revise el SLA y la prioridad crítica del ticket ' + t.id);\nreturn [{json:{ticket:Number(t.id)}}];"
+      },
+      "id": "ff9f0a8b-5b5a-4601-a172-b2dc7dee08c2",
+      "position": [
+        3120,
+        -310
+      ]
+    },
+    {
+      "name": "¿Requiere cierre?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7b5ebad-37ea-4f60-98cc-d86891aff194",
+              "leftValue": "={{ Boolean($json.ticket) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1d4e6458-61a1-4623-984b-30c5a8891ae9",
+      "position": [
+        1320,
+        260
+      ]
+    },
+    {
+      "name": "Cerrar incidente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Comparar hash').first().json.api + '/Ticket/' + $json.ticket }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {input:{id:$json.ticket,status:6}} }}"
+      },
+      "id": "1a79a502-2db8-48aa-87ab-9877964d4a96",
+      "position": [
+        1550,
+        180
+      ]
+    },
+    {
+      "name": "Verificar cierre",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Comparar hash').first().json.api + '/Ticket/' + $('Identificar incidente').first().json.ticket }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "15e43122-631f-44c5-8f27-2aabee9933f3",
+      "position": [
+        1770,
+        180
+      ]
+    },
+    {
+      "name": "Confirmar cierre",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "if (Number($input.first().json.body.status) !== 6) throw Error('GLPI no confirmó el cierre');\nreturn [{json:{ticket:$('Identificar incidente').first().json.ticket}}];"
+      },
+      "id": "9f150ba2-e796-49a5-ac3c-d6a2be43397a",
+      "position": [
+        1990,
+        180
+      ]
+    },
+    {
+      "name": "Cambio autorizado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $('Comparar hash').first().json;\nreturn [{json:{estado:'autorizado',alertas:['C1'],host:c.host,hash_sshd:c.hash_sshd,timestamp:c.timestamp,ticket:$input.first().json.ticket}}];"
+      },
+      "id": "84719541-476e-40fe-b968-9ea1165e6c3b",
+      "position": [
+        2680,
+        -580
+      ]
+    },
+    {
+      "name": "Incidente en seguimiento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $('Comparar hash').first().json;\nreturn [{json:{estado:'abierto_existente',alertas:['C1', 'C2'],host:c.host,hash_sshd:c.hash_sshd,timestamp:c.timestamp,ticket:$input.first().json.ticket}}];"
+      },
+      "id": "e62478b1-32fa-422a-b7d5-d8a94880af11",
+      "position": [
+        3400,
+        -310
+      ]
+    },
+    {
+      "name": "Incidente creado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $('Comparar hash').first().json;\nreturn [{json:{estado:'creado',alertas:['C1', 'C2'],host:c.host,hash_sshd:c.hash_sshd,timestamp:c.timestamp,ticket:$input.first().json.ticket}}];"
+      },
+      "id": "2a4528c7-e9e0-4907-9b57-2f8c241c8dfa",
+      "position": [
+        3560,
+        -40
+      ]
+    },
+    {
+      "name": "Línea base recuperada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $('Comparar hash').first().json;\nreturn [{json:{estado:'cerrado',alertas:[],host:c.host,hash_sshd:c.hash_sshd,timestamp:c.timestamp,ticket:$input.first().json.ticket}}];"
+      },
+      "id": "278cad57-3bf4-4665-8724-782b9e4868de",
+      "position": [
+        2220,
+        180
+      ]
+    },
+    {
+      "name": "Línea base estable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $('Comparar hash').first().json;\nreturn [{json:{estado:'normal',alertas:[],host:c.host,hash_sshd:c.hash_sshd,timestamp:c.timestamp,ticket:null}}];"
+      },
+      "id": "94a76d0c-db46-4925-8bec-53d4659f6019",
+      "position": [
+        1550,
+        430
+      ]
+    },
+    {
+      "name": "Resultado para alertas",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "parameters": {},
+      "id": "f3c6de3d-ed18-4c8a-a503-5d40208cf691",
+      "position": [
+        3820,
+        0
+      ]
+    },
+    {
+      "name": "Liberar sesión",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Comparar hash').first().json.api + '/killSession' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 12000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión').first().json.body.session_token }}"
+            }
+          ]
+        }
+      },
+      "id": "2f6f6795-6090-4cb7-8847-9e8d3d83ab47",
+      "position": [
+        4040,
+        0
+      ]
+    },
+    {
+      "name": "Responder al monitor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:$('Resultado para alertas').first().json}];"
+      },
+      "id": "19acc495-f0a1-4ced-9ea6-36579fe55593",
+      "position": [
+        4260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Recibir hash": {
+      "main": [
+        [
+          {
+            "node": "Comparar hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comparar hash": {
+      "main": [
+        [
+          {
+            "node": "Abrir sesión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abrir sesión": {
+      "main": [
+        [
+          {
+            "node": "Buscar incidentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar incidentes": {
+      "main": [
+        [
+          {
+            "node": "Identificar incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identificar incidente": {
+      "main": [
+        [
+          {
+            "node": "¿Hash distinto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hash distinto?": {
+      "main": [
+        [
+          {
+            "node": "Buscar cambios",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Requiere cierre?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar cambios": {
+      "main": [
+        [
+          {
+            "node": "Seleccionar cambio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seleccionar cambio": {
+      "main": [
+        [
+          {
+            "node": "¿Hay candidato?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay candidato?": {
+      "main": [
+        [
+          {
+            "node": "Leer aprobación",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Incidente existente?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer aprobación": {
+      "main": [
+        [
+          {
+            "node": "Comprobar autorización",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprobar autorización": {
+      "main": [
+        [
+          {
+            "node": "¿Cambio aprobado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cambio aprobado?": {
+      "main": [
+        [
+          {
+            "node": "Cambio autorizado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Incidente existente?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Incidente existente?": {
+      "main": [
+        [
+          {
+            "node": "Revisar incidente existente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crear incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar incidente existente": {
+      "main": [
+        [
+          {
+            "node": "Validar incidente existente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar incidente existente": {
+      "main": [
+        [
+          {
+            "node": "Incidente en seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear incidente": {
+      "main": [
+        [
+          {
+            "node": "Verificar ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar ticket": {
+      "main": [
+        [
+          {
+            "node": "Validar SLA y prioridad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar SLA y prioridad": {
+      "main": [
+        [
+          {
+            "node": "Incidente creado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Requiere cierre?": {
+      "main": [
+        [
+          {
+            "node": "Cerrar incidente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Línea base estable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cerrar incidente": {
+      "main": [
+        [
+          {
+            "node": "Verificar cierre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar cierre": {
+      "main": [
+        [
+          {
+            "node": "Confirmar cierre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar cierre": {
+      "main": [
+        [
+          {
+            "node": "Línea base recuperada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado para alertas": {
+      "main": [
+        [
+          {
+            "node": "Liberar sesión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liberar sesión": {
+      "main": [
+        [
+          {
+            "node": "Responder al monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cambio autorizado": {
+      "main": [
+        [
+          {
+            "node": "Resultado para alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incidente en seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Resultado para alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incidente creado": {
+      "main": [
+        [
+          {
+            "node": "Resultado para alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Línea base recuperada": {
+      "main": [
+        [
+          {
+            "node": "Resultado para alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Línea base estable": {
+      "main": [
+        [
+          {
+            "node": "Resultado para alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveExecutionProgress": false
+  }
+}

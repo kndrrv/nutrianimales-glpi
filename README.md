@@ -101,3 +101,50 @@ Esto respalda el control A.5.9 (Inventario de activos) de ISO/IEC 27001.
 
 - El archivo `.env` está en `.gitignore` y nunca se sube al repositorio.
 - `.env.example` contiene solo valores de ejemplo.
+
+## Persona 3 · Automatización de integridad
+
+La rama parte de `persona2-itil`. El monitor se ejecuta en el host que posee el archivo. n8n y GLPI se comunican por la red Docker del Proyecto I. Los SLA, reglas, aprobaciones y usuarios de Persona 2 viven en la base de GLPI. Para el ensayo, usar la instancia del equipo o restaurar sus datos.
+
+### Preparación
+
+1. Con la configuración del servidor revisada, ejecutar `sha256sum /etc/ssh/sshd_config` (en macOS, `shasum -a 256 /etc/ssh/sshd_config`). Registrar el hash y la hora. Conservar una copia protegida para la reversión.
+2. En GLPI, abrir la categoría **Seguridad > Cambio de configuracion no autorizada** y el SLA de resolución **1hSLA**. Anotar sus ID desde las URL. Verificar el calendario 24/7. El usuario técnico debe poder consultar cambios y leer, crear, asignar prioridad Mayor y cerrar incidentes en la misma entidad. Revisar la regla de Persona 2 si recalcula la prioridad.
+3. En n8n, importar `n8n_workflow.json`. En **Comparar hash**, completar `baseline`, `categoria` y `sla`. El host esperado es `nutrianimales-srv01`. Ajustar la zona en **Comprobar autorización** si el usuario técnico de GLPI usa otra zona.
+4. En **Recibir hash**, asignar una credencial Header Auth con nombre de cabecera `X-Monitor-Key`. En **Abrir sesión**, asignar la credencial Custom Auth que se muestra debajo. En los otros nodos HTTP, seleccionar una misma credencial Header Auth con cabecera `App-Token` y el valor de Persona 1. El flujo añade el Session-Token y libera la sesión al completar la ruta. Evitar mostrar las salidas del nodo de sesión en las capturas.
+
+```json
+{"headers":{"App-Token":"<GLPI_APP_TOKEN>","Authorization":"user_token <GLPI_USER_TOKEN>"}}
+```
+
+5. Activar o publicar el flujo. En el host, crear un archivo privado `$HOME/.nutrianimales-monitor.env` con permisos 600. Asignar la URL de producción y la misma clave de **Recibir hash**. Usar HTTPS cuando el tráfico salga del host.
+
+```bash
+export N8N_WEBHOOK_URL='http://127.0.0.1:5678/webhook/nutrianimales/hash-sshd'
+export N8N_WEBHOOK_KEY='<clave del monitor>'
+export MONITOR_HOST='nutrianimales-srv01'
+export SSHD_CONFIG='/etc/ssh/sshd_config'
+```
+
+### Ejecución y cron
+
+Desde la raíz del repositorio, cargar el entorno y comprobar que el primer envío devuelve `estado: normal`.
+
+```bash
+source "$HOME/.nutrianimales-monitor.env"
+bash script/hash_sshd.sh
+```
+
+En Linux, ejecutar `crontab -e` con el usuario que puede leer el archivo. Sustituir la ruta absoluta en esta entrada. Se usa un solo emisor por host y un bloqueo para que los envíos programados se procesen en orden. Pausar cron durante el ensayo manual y revisar cualquier error antes de repetir un envío.
+
+```cron
+* * * * * /usr/bin/flock -n "$HOME/.nutrianimales-hash.lock" /bin/bash -c 'source "$HOME/.nutrianimales-monitor.env" && /bin/bash /ruta/nutrianimales-glpi/script/hash_sshd.sh' >> "$HOME/nutrianimales-hash.log" 2>&1
+```
+
+### Cambios aprobados e integración con Persona 4
+
+Para autorizar una versión distinta de la línea base, el nombre del Change debe ser `Integridad sshd_config - nutrianimales-srv01 - SHA256 <hash previsto>`. La aprobación global debe estar concedida y su estado debe ser Accepted o Planned. Se usa la fecha de apertura y la fecha objetivo de resolución del Change como límites de vigencia. Acordar estos campos con Persona 2 antes de probar. Un Change de reversión se registra y vincula al incidente para la trazabilidad. Al recuperarse la línea base, el monitor cierra el incidente abierto del host.
+
+**Resultado para alertas** entrega a Persona 4 `estado`, `alertas`, `host`, `timestamp`, `hash_sshd` y `ticket`. Un desvío autorizado produce C1. Uno sin aprobación produce C1 y C2 con el ID del incidente. En muestras siguientes, `abierto_existente` conserva el ID. Persona 4 puede deduplicar las notificaciones por host, hash y ticket. C3 requiere su temporizador independiente. El nodo de respuesta debe seguir devolviendo el resultado del monitor después de integrar Telegram.
+
+[Pruebas, capturas y aporte a la sección 6](evidencias/Automatizacion/Seccion6_Automatizacion.md)
