@@ -12,16 +12,16 @@
       "name": "Recibir hash",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "id": "606ae41e-4830-4ac3-a87b-4e05dcdea239",
+      "id": "52ff9585-c8cd-4697-8398-0ca64bc8dd04",
       "position": [
         0,
-        576
+        608
       ],
       "webhookId": "7e0eacd1-b4f3-42c1-afc3-d65970d47da7",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "aJg56jK0HflwDCDz",
-          "name": "Header Auth account"
+          "id": "dLYIszWBGPSOmD4i",
+          "name": "Monitor SSH"
         }
       }
     },
@@ -32,10 +32,10 @@
       "name": "Comparar hash",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "4afb0224-a388-4098-8ed0-e95bb15afe89",
+      "id": "659cb0b3-c342-44b0-a191-727f55de6978",
       "position": [
         224,
-        576
+        608
       ]
     },
     {
@@ -55,14 +55,14 @@
       "name": "Abrir sesión",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "e2b9fd02-1a4b-49d7-a51f-f438b5d61ebf",
+      "id": "eef1b67e-3e90-43c5-bf54-0a4fbf216952",
       "position": [
         448,
-        576
+        608
       ],
       "credentials": {
         "httpCustomAuth": {
-          "id": "Qd0zeeZ7zbmao8qB",
+          "id": "WH3rbmSSbB9mh1F8",
           "name": "Custom Auth account"
         }
       }
@@ -93,15 +93,15 @@
       "name": "Buscar incidentes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "3c20c493-20ab-4d5a-9eaa-924feaac40d4",
+      "id": "50d4523a-87d9-410c-b1ad-be60d1d13cd2",
       "position": [
         656,
-        576
+        608
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -112,10 +112,10 @@
       "name": "Identificar incidente",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "cd64fbf4-8fcf-44c8-8bc9-48132d2f378b",
+      "id": "85890b96-19f9-4240-9f0a-99c290f6ab6e",
       "position": [
         880,
-        576
+        608
       ]
     },
     {
@@ -146,10 +146,10 @@
       "name": "¿Hash distinto?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "id": "2254cc29-df44-444f-8d6b-b3df2d12816a",
+      "id": "8f224d07-7751-4752-9806-4ad85bd8c697",
       "position": [
         1104,
-        576
+        608
       ]
     },
     {
@@ -178,15 +178,15 @@
       "name": "Buscar cambios",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "08acdde5-21f5-48e5-bf66-88a529084ebb",
+      "id": "6b911349-9b2a-428d-a7bb-841b8fcf6e29",
       "position": [
         1328,
-        368
+        400
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -197,10 +197,10 @@
       "name": "Seleccionar cambio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "4a2f3d01-90b7-4e7e-bbd0-30af32effe10",
+      "id": "6cb1c487-08be-44fa-8535-0f56860320b3",
       "position": [
         1536,
-        368
+        400
       ]
     },
     {
@@ -231,10 +231,10 @@
       "name": "¿Hay candidato?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "id": "db8a783e-0f30-4d7e-8d30-f2d5978538a4",
+      "id": "906a1ab0-0c12-4175-9018-ddd43f12004f",
       "position": [
         1760,
-        368
+        400
       ]
     },
     {
@@ -263,15 +263,15 @@
       "name": "Leer aprobación",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "b88b6000-f87c-4f68-b91c-bf565dde23b3",
+      "id": "82b1566e-1a8d-4ba0-8890-20bbaf5e9db8",
       "position": [
         1984,
-        96
+        128
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -282,10 +282,10 @@
       "name": "Comprobar autorización",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "80c1092b-2235-46b4-81a3-a0893b2719c0",
+      "id": "57d475e8-28b4-40d7-a123-3d3b8e62f36e",
       "position": [
         2208,
-        96
+        128
       ]
     },
     {
@@ -316,10 +316,10 @@
       "name": "¿Cambio aprobado?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "id": "aa355fed-b795-4739-932e-0483484fd90a",
+      "id": "5f67451d-ed33-4ef5-956a-6b7759481890",
       "position": [
         2416,
-        96
+        128
       ]
     },
     {
@@ -350,10 +350,10 @@
       "name": "¿Incidente existente?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "id": "4c94c681-10ee-4506-83ae-3d6fc4262cb3",
+      "id": "ddf1bb80-3fd1-4059-878b-946b2eb6e055",
       "position": [
         2656,
-        448
+        480
       ]
     },
     {
@@ -386,15 +386,15 @@
       "name": "Crear incidente",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "29c40e9e-6717-4970-b545-c3c540861469",
+      "id": "d7d05549-5674-46f6-b41b-d3aecae0b0f8",
       "position": [
         2880,
-        544
+        576
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -424,15 +424,15 @@
       "name": "Verificar ticket",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "a5ffffbd-a499-48f9-a354-14c440257732",
+      "id": "4e3c7f25-3a38-42f4-a975-80eaaf02c2e2",
       "position": [
         3104,
-        544
+        576
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -443,10 +443,10 @@
       "name": "Validar SLA y prioridad",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "a3875484-8545-405c-a8f9-e78049698ca6",
+      "id": "3d979ef1-345b-4e1d-a8db-2cb34652029d",
       "position": [
         3328,
-        544
+        576
       ]
     },
     {
@@ -475,15 +475,15 @@
       "name": "Revisar incidente existente",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "442855f3-fc40-444a-aae1-fe75471470fc",
+      "id": "26441008-4ab3-41bd-bb03-79791773b6f7",
       "position": [
         2896,
-        272
+        304
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -494,10 +494,10 @@
       "name": "Validar incidente existente",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "a1c75014-282c-4c5e-bb2c-c420c09e297b",
+      "id": "9e256fae-8be9-46ce-a839-8f6df06eb70f",
       "position": [
         3120,
-        272
+        304
       ]
     },
     {
@@ -528,10 +528,10 @@
       "name": "¿Requiere cierre?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "id": "fefaaf0b-b0ee-4a17-ad16-6560af8854aa",
+      "id": "66a209b0-77ef-4058-9b92-aa36ad8a0122",
       "position": [
         1328,
-        848
+        880
       ]
     },
     {
@@ -564,15 +564,15 @@
       "name": "Cerrar incidente",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "c51937e4-1010-45e2-b246-deba4c5ff4c6",
+      "id": "b3ef7580-e468-4963-a8c4-694c3ee8ed0c",
       "position": [
         1552,
-        768
+        800
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -602,15 +602,15 @@
       "name": "Verificar cierre",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "016c9330-d049-4004-83cf-013fd72901fb",
+      "id": "cc1b95e6-e66b-4731-b07d-169d778b3482",
       "position": [
         1776,
-        768
+        800
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -621,10 +621,10 @@
       "name": "Confirmar cierre",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "10ef8ca4-b4e8-49d5-aa87-da9558b04850",
+      "id": "183f20df-fea6-437b-9b10-3211fc58b7ea",
       "position": [
         1984,
-        768
+        800
       ]
     },
     {
@@ -634,10 +634,10 @@
       "name": "Cambio autorizado",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "17d54e36-1629-473f-ae3c-48c2d35003c7",
+      "id": "a49a72d4-7625-4ae1-9eaa-397fa362622a",
       "position": [
         2688,
-        0
+        32
       ]
     },
     {
@@ -647,10 +647,10 @@
       "name": "Incidente en seguimiento",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "3e66a15c-8a17-4d95-8d6c-5e25404cad36",
+      "id": "d5b8290b-b425-460d-ae14-87e03b57b11d",
       "position": [
         3408,
-        272
+        304
       ]
     },
     {
@@ -660,10 +660,10 @@
       "name": "Incidente creado",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "f457fff8-5ab5-40ab-9e93-3eff707b7131",
+      "id": "a27ceeca-08ad-4c37-8f09-b15837064ff8",
       "position": [
         3568,
-        544
+        576
       ]
     },
     {
@@ -673,10 +673,10 @@
       "name": "Línea base recuperada",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "1670e0c8-a687-4d17-9569-edd326c19613",
+      "id": "92c972f3-1bb3-4563-9709-d193b783c41c",
       "position": [
         2224,
-        768
+        800
       ]
     },
     {
@@ -686,10 +686,10 @@
       "name": "Línea base estable",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "4d30fe3c-d963-4479-807f-c508defb2806",
+      "id": "4013aa55-3030-45eb-8a9c-cfc0c3f0e1e8",
       "position": [
         1552,
-        1008
+        1040
       ]
     },
     {
@@ -697,10 +697,10 @@
       "name": "Resultado para alertas",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "id": "b241e4a5-0439-4840-95b2-76aa9c3f5237",
+      "id": "e5c78816-662a-410f-925c-815f40fd8b58",
       "position": [
         3824,
-        576
+        608
       ]
     },
     {
@@ -729,15 +729,15 @@
       "name": "Liberar sesión",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "id": "3b4747a0-da02-45f3-b3a4-fb64c2b42611",
+      "id": "7dc7881f-9a8c-434d-a09f-93cd352d75a4",
       "position": [
         4048,
-        576
+        608
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "B941gB4FL1DPTryb",
-          "name": "Header Auth account 2"
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
         }
       }
     },
@@ -748,11 +748,215 @@
       "name": "Responder al monitor",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "id": "ccef9cf4-66a4-4c10-80a7-8bef719e141d",
+      "id": "4baeda37-db84-4830-852c-19388519b740",
       "position": [
         4256,
-        576
+        608
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst alertas = Array.isArray(data.alertas)\n  ? data.alertas\n  : [];\n\nconst mensajes = [];\n\nconst fecha = new Date(data.timestamp).toLocaleString(\n  'es-CR',\n  {\n    timeZone: 'America/Costa_Rica',\n    hour12: false\n  }\n);\n\n// C1 - Cambio de integridad detectado\nif (alertas.includes('C1')) {\n  mensajes.push({\n    json: {\n      alerta: 'C1',\n      ticket: data.ticket ?? null,\n      mensaje: [\n        '⚠️ ALERTA C1 - NutriAnimales',\n        '',\n        'Cambio de integridad detectado',\n        '',\n        `Servidor: ${data.host}`,\n        'Archivo: /etc/ssh/sshd_config',\n        `Fecha y hora CR: ${fecha}`,\n        `SHA-256: ${data.hash_sshd}`,\n        `Estado: ${data.estado}`,\n        '',\n        'Se detectó una modificación respecto a la línea base.'\n      ].join('\\n')\n    }\n  });\n}\n\n// C2 - Cambio no autorizado\nif (alertas.includes('C2')) {\n  mensajes.push({\n    json: {\n      alerta: 'C2',\n      ticket: data.ticket,\n      mensaje: [\n        '🚨 ALERTA C2 - NutriAnimales',\n        '',\n        'Cambio de configuración no autorizado',\n        '',\n        `Servidor: ${data.host}`,\n        'Archivo: /etc/ssh/sshd_config',\n        `Fecha y hora CR: ${fecha}`,\n        `Ticket GLPI: #${data.ticket}`,\n        'Prioridad: Very high',\n        'SLA: 1 hora',\n        '',\n        'Se requiere atención inmediata del equipo de TI.'\n      ].join('\\n')\n    }\n  });\n}\n\nreturn mensajes.map(item => ({\n  json: {\n    ...item.json,\n    clave_alerta: [\n      item.json.alerta,\n      data.host,\n      data.hash_sshd,\n      data.ticket ?? 'sin-ticket'\n    ].join('-')\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        240
+      ],
+      "id": "8d82a113-9103-4c09-aa92-be36d0eb936f",
+      "name": "Preparar alertas C1 y C2"
+    },
+    {
+      "parameters": {
+        "chatId": "-5420481435",
+        "text": "={{ $json.mensaje }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4624,
+        256
+      ],
+      "id": "5721b6b1-6e97-42ec-ae1c-73abbb0c7ebe",
+      "name": "Send a text message",
+      "webhookId": "24dfe5da-c8b6-4f06-98a0-9270e1c1deff",
+      "credentials": {
+        "telegramApi": {
+          "id": "h2RF9SpYRZvksmFi",
+          "name": "NutriAnimales - Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        2544,
+        -176
+      ],
+      "id": "b78111f2-e452-40c7-bd99-df6d64b6598c",
+      "name": "Monitor periódico C3"
+    },
+    {
+      "parameters": {
+        "url": "http://glpi/apirest.php/initSession",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 12000
+        }
+      },
+      "name": "Abrir sesión c3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "2f288105-9f0f-4197-a137-a6ac16a729a1",
+      "position": [
+        2704,
+        -176
+      ],
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "WH3rbmSSbB9mh1F8",
+          "name": "Custom Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://glpi/apirest.php/Ticket",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión c3').first().json.body.session_token }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 12000
+        }
+      },
+      "name": "Buscar incidentes c3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "f76f1863-f3f8-4df1-ac3b-2fae6e884ea0",
+      "position": [
+        2928,
+        -176
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst tickets = [];\n\nfor (const item of items) {\n  const data = item.json.body ?? item.json;\n\n  if (Array.isArray(data)) {\n    tickets.push(...data);\n  } else {\n    tickets.push(data);\n  }\n}\n\nconst ahora = Date.now();\nconst alertas = [];\n\nfor (const ticket of tickets) {\n\n  // Solo incidentes críticos no resueltos ni cerrados\n  if (Number(ticket.type) !== 1) continue;\n  if (Number(ticket.priority) !== 5) continue;\n  if (![1, 2, 3, 4].includes(Number(ticket.status))) continue;\n\n  // GLPI utiliza UTC en este laboratorio\n  const apertura = new Date(\n    ticket.date.replace(' ', 'T') + 'Z'\n  );\n\n  const minutos = Math.floor(\n    (ahora - apertura.getTime()) / 60000\n  );\n\n  if (!Number.isFinite(minutos) || minutos <= 60) continue;\n\n  const fechaCR = apertura.toLocaleString('es-CR', {\n    timeZone: 'America/Costa_Rica',\n    hour12: false\n  });\n\n  alertas.push({\n    alerta: 'C3',\n    ticket: ticket.id,\n    minutos_abierto: minutos,\n    mensaje: [\n      '🚨 ALERTA C3 - NutriAnimales',\n      '',\n      'Incidente crítico sin resolver',\n      '',\n      `Ticket GLPI: #${ticket.id}`,\n      `Incidente: ${ticket.name}`,\n      'Prioridad: Very high',\n      `Fecha de apertura CR: ${fechaCR}`,\n      `Tiempo abierto: ${minutos} minutos`,\n      'SLA: 60 minutos',\n      '',\n      'El incidente ha superado el tiempo máximo de resolución.',\n      'Se requiere escalamiento inmediato al equipo de TI.'\n    ].join('\\n')\n  });\n}\n\nreturn [{\n  json: {\n    total_tickets: tickets.length,\n    total_alertas: alertas.length,\n    alertas\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        -176
+      ],
+      "id": "84553e41-ce23-41d5-82d9-2b5f40e0281e",
+      "name": "Evaluar incidentes C3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const resultado = $('Evaluar incidentes C3').first().json;\n\nconst alertas = resultado.alertas ?? [];\n\nreturn alertas.map(alerta => ({\n  json: {\n    ...alerta,\n    clave_alerta: `C3-${alerta.ticket}`\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3504,
+        -160
+      ],
+      "id": "a1801b66-3a89-4094-afb1-1c032e8d4454",
+      "name": "Preparar alertas C3"
+    },
+    {
+      "parameters": {
+        "url": "http://glpi/apirest.php/killSession",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Session-Token",
+              "value": "={{ $('Abrir sesión c3').first().json.body.session_token }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 12000
+        }
+      },
+      "name": "Liberar sesión C3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "e5deff54-4a30-41ff-88cd-fc1d6cfd8243",
+      "position": [
+        3328,
+        -176
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NhgSRB0ItYeLA1eL",
+          "name": "GLPI - Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.clave_alerta }}",
+        "options": {
+          "scope": "node",
+          "historySize": 10000
+        }
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        4352,
+        256
+      ],
+      "id": "ed2efe8d-8dbc-47c9-b840-188abd950fb1",
+      "name": "Remove Duplicates"
     }
   ],
   "pinData": {},
@@ -1041,6 +1245,11 @@
             "node": "Liberar sesión",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Preparar alertas C1 y C2",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -1110,6 +1319,94 @@
           }
         ]
       ]
+    },
+    "Preparar alertas C1 y C2": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor periódico C3": {
+      "main": [
+        [
+          {
+            "node": "Abrir sesión c3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abrir sesión c3": {
+      "main": [
+        [
+          {
+            "node": "Buscar incidentes c3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar incidentes c3": {
+      "main": [
+        [
+          {
+            "node": "Evaluar incidentes C3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluar incidentes C3": {
+      "main": [
+        [
+          {
+            "node": "Liberar sesión C3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alertas C3": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liberar sesión C3": {
+      "main": [
+        [
+          {
+            "node": "Preparar alertas C3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -1117,12 +1414,12 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "dbf81789-2145-4de9-b77a-f7978871829c",
+  "versionId": "504effb7-9e62-4c70-8fe4-511ed68584c6",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "4490c49a9616e0eb8441f711e20dac3ba768593de9699de26516be2c9e2c0509"
+    "instanceId": "227fba05a39000d7e9c898201eda8c879cb468641f5365110f249063b3d6d33b"
   },
   "nodeGroups": [],
-  "id": "TWv5gkkxqfhlRPNQ",
+  "id": "ZzfoF993wW0Wy6GN",
   "tags": []
 }
