@@ -1,2 +1,4 @@
 .env
-storage/
+monitor.env
+*.sql
+*.log
